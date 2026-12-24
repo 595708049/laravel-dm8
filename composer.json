@@ -2,6 +2,11 @@
     "name": "wangl/laravel-dm8",
     "description": "达梦 DM8 数据库驱动，适配 Laravel 10/11/12/13 框架",
     "license": "MIT",
+    "homepage": "https://github.com/595708049/laravel-dm8",
+    "support": {
+        "source": "https://github.com/595708049/laravel-dm8",
+        "issues": "https://github.com/595708049/laravel-dm8/issues"
+    },
     "authors": [
         {
             "name": "WangL",
