@@ -139,10 +139,38 @@ class DmConnector extends Connector implements ConnectorInterface
      */
     public function createConnection($tns, array $config, array $options)
     {
-        // Keep the vendor-specific charset option, but do not pass our retry list to PDO.
-        $options['charset'] = $options['charset'] ?? $config['charset'] ?? 'UTF8';
+        // 达梦 pdo_dm 需要把字符集作为 PDO 属性注入（PHP 8.5+ 使用 Pdo\Dm::CHARSET）。
+        $charset = $config['charset'] ?? 'UTF8';
+        $charsetAttribute = $this->charsetAttribute();
+
+        if ($charsetAttribute !== null) {
+            if (! array_key_exists($charsetAttribute, $options)) {
+                $options[$charsetAttribute] = $charset;
+            }
+        } else {
+            $options['charset'] = $options['charset'] ?? $charset;
+        }
+
         unset($options['reconnect_errors']);
 
         return parent::createConnection($tns, $config, $options);
+    }
+
+    /**
+     * 获取达梦 PDO 字符集属性键（PHP 8.5+ 优先 Pdo\Dm::CHARSET，旧版本回退 PDO::DM_CHARSET）。
+     *
+     * @return int|null
+     */
+    protected function charsetAttribute(): ?int
+    {
+        if (class_exists(\Pdo\Dm::class)) {
+            return \Pdo\Dm::CHARSET;
+        }
+
+        if (defined('PDO::DM_CHARSET')) {
+            return (int) constant('PDO::DM_CHARSET');
+        }
+
+        return null;
     }
 }

@@ -104,6 +104,63 @@ class DmGrammar extends Grammar
         return 'update '.$this->wrapTable($query->from).' set '.implode(', ', $columns).' '.$this->compileWheres($query).' returning '.$this->wrap($sequence ?: 'id').' into ?';
     }
 
+    /**
+     * 编译 upsert 语句（使用达梦 MERGE INTO 语法）。
+     *
+     * @param  Builder  $query
+     * @param  array  $values
+     * @param  array  $uniqueBy
+     * @param  array  $update
+     * @return string
+     */
+    public function compileUpsert(Builder $query, array $values, array $uniqueBy, array $update)
+    {
+        $table = $this->wrapTable($query->from);
+        $columns = array_keys(reset($values) ?: []);
+
+        $sourceRows = [];
+        foreach ($values as $record) {
+            $parts = [];
+            foreach ($columns as $column) {
+                $parts[] = $this->parameter($record[$column] ?? null).' as '.$this->wrap($column);
+            }
+            $sourceRows[] = 'select '.implode(', ', $parts).' from dual';
+        }
+        $sourceData = implode(' union all ', $sourceRows);
+
+        $on = implode(' and ', array_map(
+            fn ($column) => 'target.'.$this->wrap($column).' = source.'.$this->wrap($column),
+            $uniqueBy,
+        ));
+
+        // 达梦 MERGE 不允许更新 ON 匹配条件中的唯一键列。
+        $updateColumns = [];
+        foreach ($update as $key => $value) {
+            if (! is_numeric($key)) {
+                $updateColumns[] = 'target.'.$this->wrap($key).' = '.$this->parameter($value);
+
+                continue;
+            }
+
+            if (in_array($value, $uniqueBy, true)) {
+                continue;
+            }
+
+            $updateColumns[] = 'target.'.$this->wrap($value).' = source.'.$this->wrap($value);
+        }
+
+        $insertColumns = implode(', ', array_map(fn ($column) => $this->wrap($column), $columns));
+        $insertValues = implode(', ', array_map(fn ($column) => 'source.'.$this->wrap($column), $columns));
+
+        $sql = 'merge into '.$table.' target using ('.$sourceData.') source on ('.$on.') ';
+
+        if ($updateColumns !== []) {
+            $sql .= 'when matched then update set '.implode(', ', $updateColumns).' ';
+        }
+
+        return $sql.'when not matched then insert ('.$insertColumns.') values ('.$insertValues.')';
+    }
+
     protected function compileLock(Builder $query, $value)
     {
         return is_string($value) ? $value : ($value ? 'for update' : '');

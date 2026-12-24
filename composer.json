@@ -1,7 +1,12 @@
 {
-    "name": "lmo/laravel-dm8",
-    "description": "Dameng 8 PDO adapter for Laravel 13",
+    "name": "wangl/laravel-dm8",
+    "description": "达梦 DM8 数据库驱动（Laravel 13），基于 lmo/laravel-dm8 2.0.0 合并运行时修复",
     "license": "MIT",
+    "homepage": "https://github.com/595708049/laravel-dm8",
+    "support": {
+        "source": "https://github.com/595708049/laravel-dm8",
+        "issues": "https://github.com/595708049/laravel-dm8/issues"
+    },
     "require": {
         "php": "^8.5",
         "ext-pdo": "*",
@@ -24,11 +29,15 @@
         {
             "name": "lxrmido",
             "email": "lxrmido@lxrmido.com"
+        },
+        {
+            "name": "WangL",
+            "email": "595708049@qq.com"
         }
     ],
     "extra": {
         "branch-alias": {
-            "dev-release/laravel-13": "2.0-dev"
+            "dev-laravel-13": "2.x-dev"
         },
         "laravel": {
             "providers": [

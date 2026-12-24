@@ -5,9 +5,44 @@ namespace Lmo\LaravelDm8\Query;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
+use Illuminate\Database\QueryException;
 
 class DmBuilder extends Builder
 {
+    /**
+     * 插入记录并忽略达梦唯一约束冲突（用于缓存/限流等 insertOrIgnore 场景）。
+     *
+     * @param  array  $values
+     * @return int
+     */
+    public function insertOrIgnore(array $values): int
+    {
+        if ($values === []) {
+            return 0;
+        }
+
+        if (! is_array(reset($values))) {
+            $values = [$values];
+        }
+
+        $count = 0;
+
+        foreach ($values as $record) {
+            try {
+                $this->insert($record);
+                $count++;
+            } catch (QueryException $e) {
+                $message = $e->getMessage();
+
+                if (! str_contains($message, '-6602') && ! str_contains($message, '唯一性约束')) {
+                    throw $e;
+                }
+            }
+        }
+
+        return $count;
+    }
+
     public function whereIn($column, $values, $boolean = 'and', $not = false)
     {
         if ($values instanceof Arrayable) {

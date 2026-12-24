@@ -11,5 +11,6 @@ return [
         'password'       => env('DB_PASSWORD', ''),
         'charset'        => env('DB_CHARSET', 'UTF8'),
         'prefix'         => env('DB_PREFIX', ''),
+        'prefix_schema'  => env('DB_SCHEMA', ''),
     ],
 ];
