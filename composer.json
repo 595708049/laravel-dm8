@@ -1,6 +1,6 @@
 {
     "name": "wangl/laravel-dm8",
-    "description": "修改可以适配laravel10+,11+框架的dm driver",
+    "description": "达梦 DM8 数据库驱动，1.x（master）适配 Laravel 10/11；Laravel 13 请使用 laravel-13 分支的 2.x 版本",
     "license": "MIT",
     "homepage": "https://github.com/595708049/laravel-dm8",
     "support": {

@@ -4,7 +4,18 @@
 
 - Composer 包名：`wangl/laravel-dm8`
 - GitHub 仓库：`595708049/laravel-dm8`
-- 当前文档对应分支：`master`（Laravel 10/11 原版适配代码）
+- 当前文档对应分支：`master`（1.x，Laravel 10/11）
+
+> **先按 Laravel 版本选择版本线**
+>
+> | 版本线 | 分支 | 适配 Laravel | PHP | 安装命令 |
+> | :--- | :--- | :--- | :--- | :--- |
+> | `1.x`（当前默认分支） | `master` | Laravel 10.x / 11.x | `^8.1` | `composer require wangl/laravel-dm8:^1.0` |
+> | `2.x` | `laravel-13` | Laravel 13.x | `^8.5` | `composer require wangl/laravel-dm8:^2.0` |
+>
+> - `master`（1.x）仅面向 Laravel 10 / 11，不含 Laravel 13 适配代码。
+> - 不带版本号执行 `composer require wangl/laravel-dm8` 会安装最新稳定版 `2.x`（Laravel 13 版本）；Laravel 10 / 11 项目必须显式指定 `^1.0`。
+> - Laravel 13 的环境要求、修改内容与迁移注意事项见 `laravel-13` 分支的 README。
 
 ## 项目来源
 
@@ -14,16 +25,16 @@
 - 原始项目地址：https://github.com/Jackfinal/laravel-dm8.git
 - 原始项目说明中注明其底层参考 `yajra/oci8`（Thanks to @yajra）
 
-本仓库在 `jackfinal/laravel-dm8` 的基础上完成了 Laravel 11 兼容适配。`master` 分支保留这一版本的原有代码，未覆盖为 Laravel 13 的改动；Laravel 13 适配在独立的 `laravel-13` 分支中开发。
+本仓库在 `jackfinal/laravel-dm8` 的基础上完成了 Laravel 10/11 兼容适配。`master` 分支保留这一版本的原有代码，未覆盖为 Laravel 13 的改动；Laravel 13 适配在独立的 `laravel-13` 分支（2.x）中维护。
 
 ## 分支与适用范围
 
-| 分支 | 适用 Laravel 版本 | 说明 |
-| :--- | :--- | :--- |
-| `master`（当前分支） | Laravel 10.x / 11.x | 保留原有 Laravel 11 适配代码，对应标签 `v1.0.13` 及以前版本 |
-| `laravel-13` | Laravel 13.x（代码保留 Laravel 10/11 兼容判断） | Laravel 13 兼容修复 + 达梦运行时修复，对应标签 `v1.1.0` 及后续版本；修改详情见该分支 README |
+| 分支 | 版本线 | 适用 Laravel 版本 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `master`（当前分支） | `1.x` | Laravel 10.x / 11.x | 原版适配代码，含标签 `v1.0.13`、`v1.1.x` |
+| `laravel-13` | `2.x` | Laravel 13.x | 基于 `lmo/laravel-dm8` v2.0.0 合并运行时修复，含标签 `v2.0.0` 及后续版本；修改详情见该分支 README |
 
-后续如需为 Laravel 11 做适配，可直接使用 `master` 分支或检出 `v1.0.13` 标签。
+需要使用 Laravel 10 / 11 时，请安装 `^1.0`（或锁定 `1.0.13` 的原版适配）；Laravel 13 请使用 `^2.0`。
 
 ## 本分支（Laravel 11 原版）修改概览
 
@@ -40,16 +51,16 @@
 
 ## 安装
 
-Laravel 10/11 使用本分支版本：
+Laravel 10 / 11：
 
 ```bash
-composer require wangl/laravel-dm8:1.0.13
+composer require wangl/laravel-dm8:^1.0
 ```
 
-Laravel 13 请使用 `laravel-13` 分支版本：
+Laravel 13（`laravel-13` 分支，2.x）：
 
 ```bash
-composer require wangl/laravel-dm8:^1.1
+composer require wangl/laravel-dm8:^2.0
 ```
 
 ## 服务提供者
