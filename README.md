@@ -1,76 +1,123 @@
-本项目基于 jackfinal/laravel-dm8 构建，并针对 LaraveL11 进行了适配与改进。
-- 源项目GitHub: https://github.com/Jackfinal/laravel-dm8.git
+# Laravel DM8 数据库驱动（wangl/laravel-dm8）
 
-# DM DB driver for Laravel via DM8
+达梦数据库 DM8 的 Laravel 数据库驱动扩展包。
 
-## Laravel-DM8
+- Composer 包名：`wangl/laravel-dm8`
+- GitHub 仓库：`595708049/laravel-dm8`
+- 当前文档对应分支：`master`（Laravel 10/11 原版适配代码）
 
-Laravel-DM8 is an Dm Database Driver package for [Laravel](http://laravel.com/). Laravel-DM8 is an extension of [Illuminate/Database](https://github.com/illuminate/database) that uses [DM8](https://eco.dameng.com/document/dm/zh-cn/faq/faq-php.html#PHP-Startup-Unable-to-load-dynamic-library) extension to communicate with Dm. Thanks to @yajra.
+## 项目来源
 
-## Documentations
+本项目基于以下原始开发包修改而来：
 
-- You will find user-friendly and updated documentation here: [Laravel-DM8 Docs](https://github.com/wangl/laravel-dm8)
-- All about dm and php:[The Underground PHP and Dm Manual](https://eco.dameng.com/document/dm/zh-cn/app-dev/php-php.html)
+- 原始开发包：`jackfinal/laravel-dm8`
+- 原始项目地址：https://github.com/Jackfinal/laravel-dm8.git
+- 原始项目说明中注明其底层参考 `yajra/oci8`（Thanks to @yajra）
 
-## Laravel Version Compatibility
+本仓库在 `jackfinal/laravel-dm8` 的基础上完成了 Laravel 11 兼容适配。`master` 分支保留这一版本的原有代码，未覆盖为 Laravel 13 的改动；Laravel 13 适配在独立的 `laravel-13` 分支中开发。
 
- Laravel  | Package
-:---------|:----------
- 11.x.x   | 1.x.x
+## 分支与适用范围
 
-## Quick Installation
+| 分支 | 适用 Laravel 版本 | 说明 |
+| :--- | :--- | :--- |
+| `master`（当前分支） | Laravel 10.x / 11.x | 保留原有 Laravel 11 适配代码，对应标签 `v1.0.13` 及以前版本 |
+| `laravel-13` | Laravel 13.x（代码保留 Laravel 10/11 兼容判断） | Laravel 13 兼容修复 + 达梦运行时修复，对应标签 `v1.1.0` 及后续版本；修改详情见该分支 README |
+
+后续如需为 Laravel 11 做适配，可直接使用 `master` 分支或检出 `v1.0.13` 标签。
+
+## 本分支（Laravel 11 原版）修改概览
+
+基于 `jackfinal/laravel-dm8` 的 Laravel 11 兼容性优化：
+
+- `src/Dm8/Dm8ServiceProvider.php`：补充类型声明（含 `void` 返回类型），调整服务提供者方法顺序。
+- `src/Dm8/Dm8Connection.php`：补充参数/返回类型，使用 `static` 返回类型，优化配置读取与 `causedByLostConnection`。
+- `src/Dm8/Query/Grammars/DmGrammar.php`：补充类型声明，修复 `compileTableExpression` 中 `limit`/`offset` 判断逻辑。
+- `src/Dm8/Query/DmBuilder.php`：补充类型声明，优化 `whereIn`、`from` 等方法签名。
+- `src/Dm8/Eloquent/DmEloquent.php`：补充类型声明，`update` 返回 `bool`，明确 `newBaseQueryBuilder` 返回类型。
+- `tests/`：补充单元测试与集成测试目录及基础测试文件。
+
+完整的 Laravel 11 适配记录见 [UPDATE_LOG.md](UPDATE_LOG.md)。
+
+## 安装
+
+Laravel 10/11 使用本分支版本：
 
 ```bash
-composer require wangl/laravel-dm8
+composer require wangl/laravel-dm8:1.0.13
 ```
 
-## Service Provider (Optional on Laravel 5.5+)
+Laravel 13 请使用 `laravel-13` 分支版本：
 
-Once Composer has installed or updated your packages you need to register Laravel-DM8. Open up `config/app.php` and find the providers key and add:
+```bash
+composer require wangl/laravel-dm8:^1.1
+```
+
+## 服务提供者
+
+Laravel 5.5+ 默认通过包自动发现加载以下服务提供者；如项目关闭了自动发现，可手动注册：
 
 ```php
 LaravelDm8\Dm8\Dm8ServiceProvider::class,
+LaravelDm8\Dm8\Dm8ValidationServiceProvider::class,
 ```
 
-## Configuration (OPTIONAL)
+## 配置
 
-Finally you can optionally publish a configuration file by running the following Artisan command.
-If config file is not publish, the package will automatically use what is declared on your `.env` file database configuration.
+在 `config/database.php` 中添加 `dm` 连接（或直接使用 `.env` 配合包配置）：
 
-This will copy the configuration file to `config/database.php`.
+```php
+'dm' => [
+    'driver' => 'dm',
+    'tns' => env('DB_TNS', ''),
+    'host' => env('DB_HOST', '127.0.0.1'),
+    'port' => env('DB_PORT', '5236'),
+    'database' => env('DB_DATABASE', ''),
+    'username' => env('DB_USERNAME', ''),
+    'password' => env('DB_PASSWORD', ''),
+    'charset' => env('DB_CHARSET', 'UTF8'),
+    'prefix' => env('DB_PREFIX', ''),
+    'prefix_schema' => env('DB_SCHEMA', ''),
+],
+```
 
-> Then, you can set connection data in your `.env` files:
+`.env` 示例：
 
 ```ini
- 'connections' => [
-        'mysql' => [
-           …………­
-        ],
-
-        'dm' => [
-            'driver'         => 'dm',
-            'host'           => env('DB_HOST', '127.0.0.1'),
-            'port'           => env('DB_PORT', '5236'),
-            'database'       => env('DB_DATABASE', 'laravel'),
-            'username'       => env('DB_USERNAME', 'laravel'),
-            'password'       => env('DB_PASSWORD', 'laravel'),
-            'charset'        => 'UTF8',
-            'collation'      => 'utf8_general_ci',
-            'prefix'         => '',
-            'strict'         => true,
-            'engine'         => null,
-            'options' => [
-                \PDO::ATTR_PERSISTENT => true,
-                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
-            ],
-        ],
-    ],
+DB_CONNECTION=dm
+DB_HOST=127.0.0.1
+DB_PORT=5236
+DB_DATABASE=MDJF
+DB_USERNAME=SYSDBA
+DB_PASSWORD=your_password
+DB_CHARSET=UTF8
+DB_SCHEMA=MDJF
 ```
 
-Then run your laravel installation...
+说明：
+
+- `DB_CHARSET` 推荐设置为 `UTF8`。
+- `DB_SCHEMA` 对应 `prefix_schema`，用于未显式指定 schema 的表名解析。
+
+## 使用示例
+
+```php
+use Illuminate\Support\Facades\DB;
+
+$user = DB::table('users')->where('username', 'qzzx01')->first();
+echo $user->name;
+```
+
+Eloquent 模型可继承普通 `Illuminate\Database\Eloquent\Model`，也可按需继承达梦专用模型：
+
+```php
+class User extends \LaravelDm8\Dm8\Eloquent\DmEloquent
+{
+    protected $table = 'users';
+    protected $binaries = ['avatar'];
+    public $sequence = 'users_id_seq';
+}
+```
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
-
-[link-author]: https://github.com/595708049
+The MIT License (MIT). Please see [LICENSE.md](LICENSE.md) for more information.
