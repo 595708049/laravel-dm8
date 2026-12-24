@@ -6,6 +6,7 @@
 - GitHub 仓库：`https://github.com/595708049/laravel-dm8`
 - 当前基线分支：`laravel-13`（对应 `2.x` 版本）
 - 运行要求：PHP `^8.5`、Laravel `^13.0`、已安装达梦 PDO 扩展 `pdo_dm`
+- Laravel 10 / 11 请使用 `master` 分支的 `1.x` 版本：`composer require wangl/laravel-dm8:^1.0`
 
 ## 项目来源
 

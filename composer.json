@@ -1,6 +1,6 @@
 {
     "name": "wangl/laravel-dm8",
-    "description": "达梦 DM8 数据库驱动（Laravel 13），基于 lmo/laravel-dm8 2.0.0 合并运行时修复",
+    "description": "达梦 DM8 数据库驱动，2.x（laravel-13）适配 Laravel 13；Laravel 10/11 请使用 master 分支的 1.x 版本",
     "license": "MIT",
     "homepage": "https://github.com/595708049/laravel-dm8",
     "support": {
