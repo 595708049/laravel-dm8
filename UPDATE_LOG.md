@@ -1,8 +1,20 @@
-# Laravel DM8 扩展包 Laravel 11 兼容性更新日志
+# 达梦 DM8 数据库驱动更新日志
 
-## 概述
+本项目基于 `jackfinal/laravel-dm8` 修改（GitHub: https://github.com/Jackfinal/laravel-dm8.git）。
 
-本更新日志记录了 jackfinal/laravel-dm8 扩展包针对 Laravel 11 ORM 语法的兼容性优化，确保所有核心功能均能在 Laravel 11 环境下正确运行。
+## Laravel 13 适配（`laravel-13` 分支，`v1.1.0`）
+
+- `Dm8Connection`：适配 Laravel 13 Grammar 构造函数签名并移除 `parent::withTablePrefix()`；保留 Laravel 10/11 回退逻辑。
+- `DmEloquent`：`insertAndSetId` 签名与父类一致。
+- 查询语法：`wrapTable` 签名、连接表前缀与 `prefix_schema`、`compileInsertGetId`、`compileUpsert` 唯一键列过滤。
+- Schema 语法与构建器：`compileTableExists` 参数签名、`compileRenameColumn` 返回字符串、`createBlueprint` 构造兼容。
+- `Comment`：类型提示由 `OracleBlueprint` 改为 `Blueprint`。
+- 达梦运行时修复：PDO 字符集属性注入（`Pdo\Dm::CHARSET` / `PDO::DM_CHARSET`）、`insertOrIgnore` 忽略唯一约束冲突、`processSelect` 恢复标准对象结果。
+- `composer.json`：`illuminate/*` 支持 `^10|^11|^12|^13`。
+
+## 历史记录：原始 Laravel 11 兼容性更新（`master` 分支，`v1.0.13` 及以前）
+
+本部分记录了基于 jackfinal/laravel-dm8 扩展包针对 Laravel 11 ORM 语法的兼容性优化，确保核心功能在 Laravel 11 环境下正确运行。
 
 ## 兼容性改进点
 
@@ -140,7 +152,7 @@ $users = User::paginate(15);
 ```json
 {
     "require": {
-        "jackfinal/laravel-dm8": "^2.0"
+        "wangl/laravel-dm8": "^1.0"
     }
 }
 ```
@@ -148,7 +160,7 @@ $users = User::paginate(15);
 2. 运行 composer update 命令:
 
 ```bash
-composer update jackfinal/laravel-dm8
+composer update wangl/laravel-dm8
 ```
 
 3. 确保 PHP 版本为 8.1+，Laravel 版本为 10+ 或 11+。

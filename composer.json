@@ -1,6 +1,6 @@
 {
     "name": "wangl/laravel-dm8",
-    "description": "修改可以适配laravel10+,11+框架的dm driver",
+    "description": "达梦 DM8 数据库驱动，适配 Laravel 10/11/12/13 框架",
     "license": "MIT",
     "authors": [
         {
