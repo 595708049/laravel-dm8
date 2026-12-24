@@ -2,6 +2,11 @@
     "name": "wangl/laravel-dm8",
     "description": "修改可以适配laravel10+,11+框架的dm driver",
     "license": "MIT",
+    "homepage": "https://github.com/595708049/laravel-dm8",
+    "support": {
+        "source": "https://github.com/595708049/laravel-dm8",
+        "issues": "https://github.com/595708049/laravel-dm8/issues"
+    },
     "authors": [
         {
             "name": "WangL",
