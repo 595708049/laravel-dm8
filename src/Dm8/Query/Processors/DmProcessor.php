@@ -19,45 +19,27 @@ class DmProcessor extends Processor
      */
     public function processSelect(Builder $query, $results)
     {
-        // 将结果集中的列名转换为小写，确保 Eloquent 模型能正确访问属性
+        // 保持 Laravel 标准的对象结果，列名转小写，避免 DB::table()->first()->field 访问失败
         $processedResults = [];
-        
+
         foreach ($results as $result) {
             $processedResult = [];
-            
-            foreach ($result as $key => $value) {
-                // 处理值的 UTF-8 编码
-                if (is_string($value)) {
-                    // 确保字符串是有效的 UTF-8 编码
-                    if (!mb_check_encoding($value, 'UTF-8')) {
-                        // 使用更可靠的方式转换为 UTF-8，避免无法检测编码的警告
-                        // 先尝试检测编码，然后转换
-                        $encoding = mb_detect_encoding($value, ['UTF-8', 'GBK', 'GB2312', 'ISO-8859-1'], true);
-                        if ($encoding) {
-                            $value = mb_convert_encoding($value, 'UTF-8', $encoding);
-                        } else {
-                            // 如果无法检测编码，使用 utf8_encode 作为备选方案
-                            $value = utf8_encode($value);
-                        }
+
+            foreach ((array) $result as $key => $value) {
+                if (is_string($value) && ! mb_check_encoding($value, 'UTF-8')) {
+                    $encoding = mb_detect_encoding($value, ['UTF-8', 'GBK', 'GB2312', 'ISO-8859-1'], true);
+
+                    if ($encoding) {
+                        $value = mb_convert_encoding($value, 'UTF-8', $encoding);
                     }
-                } else if (is_bool($value)) {
-                    // 将布尔值转换为整数
-                    $value = (int) $value;
-                } else if (is_null($value)) {
-                    // 将 null 值转换为空字符串
-                    $value = '';
-                } else if (!is_string($value) && !is_int($value)) {
-                    // 将其他类型的值转换为字符串
-                    $value = (string) $value;
                 }
-                
-                // 将键名转换为小写
-                $processedResult[strtolower($key)] = $value;
+
+                $processedResult[strtolower((string) $key)] = $value;
             }
-            
-            $processedResults[] = $processedResult;
+
+            $processedResults[] = (object) $processedResult;
         }
-        
+
         return $processedResults;
     }
 

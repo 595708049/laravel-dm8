@@ -143,8 +143,30 @@ class DmConnector extends Connector implements ConnectorInterface
         }
 
         $config = $this->setCharset($config);
-        $options['charset'] = $config['charset'];
+        $charsetAttribute = $this->charsetAttribute();
+
+        if ($charsetAttribute !== null && ! array_key_exists($charsetAttribute, $options)) {
+            $options[$charsetAttribute] = $config['charset'];
+        }
 
         return new PDO($tns, $config['username'], $config['password'], $options);
+    }
+
+    /**
+     * 获取达梦 PDO 字符集属性键（PHP 8.5+ 优先 Pdo\Dm::CHARSET，旧版本回退 PDO::DM_CHARSET）。
+     *
+     * @return int|null
+     */
+    protected function charsetAttribute(): ?int
+    {
+        if (class_exists(\Pdo\Dm::class)) {
+            return \Pdo\Dm::CHARSET;
+        }
+
+        if (defined('PDO::DM_CHARSET')) {
+            return (int) constant('PDO::DM_CHARSET');
+        }
+
+        return null;
     }
 }

@@ -2,7 +2,6 @@
 
 namespace LaravelDm8\Dm8\Schema\Grammars;
 
-use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Grammars\Grammar;
 use Illuminate\Support\Fluent;
@@ -78,11 +77,15 @@ class DmGrammar extends Grammar
      * Wrap a table in keyword identifiers.
      *
      * @param  mixed  $table
+     * @param  string|null  $prefix
      * @return string
      */
-    public function wrapTable($table)
+    public function wrapTable($table, $prefix = null)
     {
-        return $this->getSchemaPrefix().parent::wrapTable($table);
+        $tableName = $table instanceof Blueprint ? $table->getTable() : (is_string($table) ? $table : null);
+        $schema = $tableName !== null && ! str_contains($tableName, '.') ? $this->getSchemaPrefix() : '';
+
+        return $schema.parent::wrapTable($table, $prefix);
     }
 
     /**
@@ -162,11 +165,20 @@ class DmGrammar extends Grammar
     /**
      * Compile the query to determine if a table exists.
      *
+     * @param  string|null  $schema
+     * @param  string|null  $table
      * @return string
      */
-    public function compileTableExists()
+    public function compileTableExists($schema = null, $table = null)
     {
-        return 'select * from all_tables where upper(owner) = upper(?) and upper(table_name) = upper(?)';
+        if ($table === null) {
+            return 'select * from all_tables where upper(owner) = upper(?) and upper(table_name) = upper(?)';
+        }
+
+        $schema = str_replace("'", "''", (string) $schema);
+        $table = str_replace("'", "''", (string) $table);
+
+        return "select * from all_tables where upper(owner) = upper('{$schema}') and upper(table_name) = upper('{$table}')";
     }
 
     /**
@@ -441,17 +453,13 @@ class DmGrammar extends Grammar
      *
      * @param  \Illuminate\Database\Schema\Blueprint  $blueprint
      * @param  \Illuminate\Support\Fluent  $command
-     * @param  \Illuminate\Database\Connection  $connection
-     * @return array
+     * @return string
      */
-    public function compileRenameColumn(Blueprint $blueprint, Fluent $command, Connection $connection)
+    public function compileRenameColumn(Blueprint $blueprint, Fluent $command)
     {
         $table = $this->wrapTable($blueprint);
 
-        $rs = [];
-        $rs[0] = 'alter table '.$table.' rename column '.$command->from.' to '.$command->to;
-
-        return (array) $rs;
+        return 'alter table '.$table.' rename column '.$command->from.' to '.$command->to;
     }
 
     /**

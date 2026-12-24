@@ -54,12 +54,21 @@ class DmBuilder extends Builder
      * Create a new command set with a Closure.
      *
      * @param  string  $table
-     * @param  Closure  $callback
+     * @param  Closure|null  $callback
      * @return \Illuminate\Database\Schema\Blueprint
      */
-    protected function createBlueprint($table, Closure $callback = null)
+    protected function createBlueprint($table, ?Closure $callback = null)
     {
-        $blueprint = new DmBlueprint($table, $callback);
+        $constructor = (new \ReflectionClass(DmBlueprint::class))->getConstructor();
+        $firstParameter = $constructor?->getParameters()[0] ?? null;
+        $connectionFirst = $firstParameter !== null
+            && $firstParameter->getType() instanceof \ReflectionNamedType
+            && $firstParameter->getType()->getName() === Connection::class;
+
+        $blueprint = $connectionFirst
+            ? new DmBlueprint($this->connection, $table, $callback)
+            : new DmBlueprint($table, $this->connection->getTablePrefix(), $callback);
+
         $blueprint->setTablePrefix($this->connection->getTablePrefix());
 
         return $blueprint;

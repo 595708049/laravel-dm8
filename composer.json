@@ -11,10 +11,10 @@
     "require": {
         "php": "^8.1",
         "ext-pdo": "*",
-        "illuminate/database": "^10|^11",
-        "illuminate/pagination": "^10|^11",
-        "illuminate/support": "^10|^11",
-        "illuminate/validation": "^10|^11"
+        "illuminate/database": "^10|^11|^12|^13",
+        "illuminate/pagination": "^10|^11|^12|^13",
+        "illuminate/support": "^10|^11|^12|^13",
+        "illuminate/validation": "^10|^11|^12|^13"
     },
     "require-dev": {
         "doctrine/dbal": "^3.3|^4.0",

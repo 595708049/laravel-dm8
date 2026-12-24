@@ -3,10 +3,12 @@
 namespace LaravelDm8\Dm8\Query\Grammars;
 
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Grammars\Grammar;
 use Illuminate\Support\Str;
 use LaravelDm8\Dm8\Dm8ReservedWords;
+use PDO;
 
 class DmGrammar extends Grammar
 {
@@ -217,19 +219,22 @@ class DmGrammar extends Grammar
     /**
      * Wrap a table in keyword identifiers.
      *
-     * @param  \Illuminate\Database\Query\Expression|string  $table
+     * @param  \Illuminate\Contracts\Database\Query\Expression|string  $table
+     * @param  string|null  $prefix
      * @return string
      */
-    public function wrapTable(mixed $table): string
+    public function wrapTable($table, $prefix = null): string
     {
         if ($this->isExpression($table)) {
             return $this->getValue($table);
         }
 
+        $tablePrefix = $prefix ?? ($this->connection ? $this->connection->getTablePrefix() : ($this->tablePrefix ?? ''));
+
         // 处理别名
         if (strpos(strtolower((string) $table), ' as ') !== false) {
             $segments = preg_split('/\s+as\s+/i', $table);
-            return $this->wrapTable($segments[0]).' as '.$this->wrapValue($this->tablePrefix.$segments[1]);
+            return $this->wrapTable($segments[0]).' as '.$this->wrapValue($tablePrefix.$segments[1]);
         }
         
         // 处理子查询别名，移除模式名前缀
@@ -247,10 +252,12 @@ class DmGrammar extends Grammar
             
             return $lastPart;
         }
+
+        // 达梦按当前模式解析，未显式指定 schema 时补上 prefix_schema
+        $schema = str_contains((string) $table, '.') ? '' : $this->getSchemaPrefix();
         
         // 直接返回表名，不添加引号
-        // 注意：这里不添加模式名前缀，因为别名不应该包含模式名
-        return $this->tablePrefix.$table;
+        return $schema.$tablePrefix.$table;
     }
 
     /**
@@ -355,16 +362,29 @@ class DmGrammar extends Grammar
             $sequence = 'id';
         }
 
-        $backtrace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 4)[2]['object'];
+        $model = $this->resolveEloquentModel();
 
-        if ($backtrace instanceof EloquentBuilder) {
-            $model = $backtrace->getModel();
-            if ($model->sequence && ! isset($values[$model->getKeyName()]) && $model->incrementing) {
-                $values[$sequence] = null;
+        if ($model !== null && $model->sequence && ! isset($values[$model->getKeyName()]) && $model->incrementing) {
+            $values[$sequence] = null;
+        }
+
+        return $this->compileInsert($query, $values);
+    }
+
+    /**
+     * 从调用栈中解析当前 Eloquent 查询模型，避免依赖固定栈帧下标。
+     *
+     * @return \Illuminate\Database\Eloquent\Model|null
+     */
+    protected function resolveEloquentModel(): ?Model
+    {
+        foreach (debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 12) as $frame) {
+            if (isset($frame['object']) && $frame['object'] instanceof EloquentBuilder) {
+                return $frame['object']->getModel();
             }
         }
 
-        return $this->compileInsert($query, $values).' returning '.$this->wrap($sequence).' into ?';
+        return null;
     }
 
     /**
@@ -704,13 +724,18 @@ class DmGrammar extends Grammar
             return $table . '.' . $this->wrap($column) . ' = source.' . $this->wrap($column);
         })->implode(' and ');
 
-        // 构建 UPDATE 子句
-        $updateColumns = collect($update)->map(function ($value, $key) {
+        // 构建 UPDATE 子句（MERGE 不允许更新 ON 条件中的唯一键列）
+        $updateColumns = collect($update)->map(function ($value, $key) use ($uniqueBy) {
             if (!is_numeric($key)) {
                 return $this->wrap($key) . ' = ' . $this->parameter($value);
             }
+
+            if (in_array($value, $uniqueBy, true)) {
+                return null;
+            }
+
             return $this->wrap($value) . ' = source.' . $this->wrap($value);
-        })->implode(', ');
+        })->filter()->implode(', ');
 
         // 构建 INSERT 子句
         $insertColumns = collect($columns)->map(function ($column) {
@@ -721,9 +746,13 @@ class DmGrammar extends Grammar
             return 'source.' . $this->wrap($column);
         })->implode(', ');
 
+        $matchedClause = $updateColumns !== ''
+            ? "when matched then update set {$updateColumns} "
+            : '';
+
         // 组装完整的 MERGE INTO 语句
         return "merge into {$table} using ({$sourceData}) source on ({$on}) " .
-               "when matched then update set {$updateColumns} " .
+               $matchedClause .
                "when not matched then insert ({$insertColumns}) values ({$insertValues})";
     }
 }

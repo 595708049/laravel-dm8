@@ -291,10 +291,10 @@ class DmEloquent extends Model
      * Insert the given attributes and set the ID on the model.
      *
      * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @param  array  $attributes
+     * @param  mixed  $attributes
      * @return void
      */
-    protected function insertAndSetId(Builder $query, array $attributes): void
+    protected function insertAndSetId(Builder $query, $attributes)
     {
         $id = ($binaries = $this->extractBinaries($attributes)) ?
             $query->getQuery()->insertLob($attributes, $binaries, $keyName = $this->getKeyName()) :

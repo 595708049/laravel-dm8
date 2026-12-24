@@ -3,6 +3,7 @@
 namespace LaravelDm8\Dm8\Schema;
 
 use Illuminate\Database\Connection;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Grammars\Grammar;
 use LaravelDm8\Dm8\Dm8ReservedWords;
 
@@ -26,9 +27,9 @@ class Comment extends Grammar
     /**
      * Set table and column comments.
      *
-     * @param  \Yajra\Oci8\Schema\OracleBlueprint  $blueprint
+     * @param  \Yajra\Oci8\Schema\Blueprint  $blueprint
      */
-    public function setComments(OracleBlueprint $blueprint)
+    public function setComments(Blueprint $blueprint)
     {
         $this->commentTable($blueprint);
 
@@ -41,9 +42,9 @@ class Comment extends Grammar
      * Run the comment on table statement.
      * Comment set by $table->comment = 'comment';.
      *
-     * @param  \Yajra\Oci8\Schema\OracleBlueprint  $blueprint
+     * @param  \Yajra\Oci8\Schema\Blueprint  $blueprint
      */
-    private function commentTable(OracleBlueprint $blueprint)
+    private function commentTable(Blueprint $blueprint)
     {
         $table = $this->wrapValue($blueprint->getTable());
 
@@ -67,9 +68,9 @@ class Comment extends Grammar
      * Add comments set via fluent setter.
      * Comments set by $table->string('column')->comment('comment');.
      *
-     * @param  \Yajra\Oci8\Schema\OracleBlueprint  $blueprint
+     * @param  \Yajra\Oci8\Schema\Blueprint  $blueprint
      */
-    private function fluentComments(OracleBlueprint $blueprint)
+    private function fluentComments(Blueprint $blueprint)
     {
         foreach ($blueprint->getColumns() as $column) {
             if (isset($column['comment'])) {
@@ -98,9 +99,9 @@ class Comment extends Grammar
      * Add comments on columns.
      * Comments set by $table->commentColumns = ['column' => 'comment'];.
      *
-     * @param  \Yajra\Oci8\Schema\OracleBlueprint  $blueprint
+     * @param  \Yajra\Oci8\Schema\Blueprint  $blueprint
      */
-    private function commentColumns(OracleBlueprint $blueprint)
+    private function commentColumns(Blueprint $blueprint)
     {
         foreach ($blueprint->commentColumns as $column => $comment) {
             $this->commentColumn($blueprint->getTable(), $column, $comment);

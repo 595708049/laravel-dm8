@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Relation;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
+use Illuminate\Database\QueryException;
 
 class DmBuilder extends Builder
 {
@@ -61,6 +62,40 @@ class DmBuilder extends Builder
         }
 
         return (int) array_change_key_case((array) $results[0])['aggregate'];
+    }
+
+    /**
+     * 插入记录并忽略达梦唯一约束冲突（用于缓存/限流等 insertOrIgnore 场景）。
+     *
+     * @param  array  $values
+     * @return int
+     */
+    public function insertOrIgnore(array $values): int
+    {
+        if (empty($values)) {
+            return 0;
+        }
+
+        if (! is_array(reset($values))) {
+            $values = [$values];
+        }
+
+        $count = 0;
+
+        foreach ($values as $record) {
+            try {
+                $this->insert($record);
+                $count++;
+            } catch (QueryException $e) {
+                $message = $e->getMessage();
+
+                if (! str_contains($message, '-6602') && ! str_contains($message, '唯一性约束')) {
+                    throw $e;
+                }
+            }
+        }
+
+        return $count;
     }
 
     /**

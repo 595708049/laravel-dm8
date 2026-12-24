@@ -329,7 +329,23 @@ class Dm8Connection extends Connection
      */
     protected function getDefaultQueryGrammar(): Grammar
     {
-        return $this->withTablePrefix(new QueryGrammar());
+        return $this->withTablePrefix($this->newQueryGrammar());
+    }
+
+    /**
+     * 创建适配当前 Laravel 版本构造函数的查询语法实例（Laravel 13 需要传入 Connection）。
+     *
+     * @return \LaravelDm8\Dm8\Query\Grammars\DmGrammar
+     */
+    protected function newQueryGrammar(): QueryGrammar
+    {
+        $constructor = (new \ReflectionClass(QueryGrammar::class))->getConstructor();
+
+        if ($constructor !== null && $constructor->getNumberOfRequiredParameters() > 0) {
+            return new QueryGrammar($this);
+        }
+
+        return (new QueryGrammar())->setConnection($this);
     }
 
     /**
@@ -340,7 +356,9 @@ class Dm8Connection extends Connection
      */
     public function withTablePrefix(Grammar $grammar): Grammar
     {
-        return $this->withSchemaPrefix(parent::withTablePrefix($grammar));
+        $grammar->setTablePrefix($this->getTablePrefix());
+
+        return $this->withSchemaPrefix($grammar);
     }
 
     /**
@@ -373,7 +391,23 @@ class Dm8Connection extends Connection
      */
     protected function getDefaultSchemaGrammar(): Grammar
     {
-        return $this->withTablePrefix(new SchemaGrammar());
+        return $this->withTablePrefix($this->newSchemaGrammar());
+    }
+
+    /**
+     * 创建适配当前 Laravel 版本构造函数的 Schema 语法实例（Laravel 13 需要传入 Connection）。
+     *
+     * @return \LaravelDm8\Dm8\Schema\Grammars\DmGrammar
+     */
+    protected function newSchemaGrammar(): SchemaGrammar
+    {
+        $constructor = (new \ReflectionClass(SchemaGrammar::class))->getConstructor();
+
+        if ($constructor !== null && $constructor->getNumberOfRequiredParameters() > 0) {
+            return new SchemaGrammar($this);
+        }
+
+        return (new SchemaGrammar())->setConnection($this);
     }
 
     /**
