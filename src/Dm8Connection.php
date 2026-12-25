@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use PDO;
 use PDOStatement;
 use Throwable;
+use WeakMap;
 use Lmo\LaravelDm8\Query\Grammars\DmGrammar as QueryGrammar;
 use Lmo\LaravelDm8\Query\DmBuilder as QueryBuilder;
 use Lmo\LaravelDm8\Query\Processors\DmProcessor as Processor;
@@ -21,6 +22,12 @@ class Dm8Connection extends Connection
 {
     const RECONNECT_ERRORS = 'reconnect_errors';
 
+    /** 应用运行时区（东八区）。 */
+    public const APP_TIMEZONE = 'Asia/Shanghai';
+
+    /** 达梦会话时区（东八区）。 */
+    public const SESSION_TIMEZONE = '+08:00';
+
     /**
      * @var string
      */
@@ -31,6 +38,13 @@ class Dm8Connection extends Connection
     protected $trigger;
 
     /**
+     * 已设置会话时区的 PDO 连接，避免每次获取 PDO 都重复执行 ALTER SESSION。
+     *
+     * @var WeakMap<PDO, bool>
+     */
+    protected WeakMap $timezoneAppliedPdos;
+
+    /**
      * @param  PDO|\Closure  $pdo
      * @param  string  $database
      * @param  string  $tablePrefix
@@ -38,9 +52,63 @@ class Dm8Connection extends Connection
      */
     public function __construct($pdo, $database = '', $tablePrefix = '', array $config = [])
     {
+        $this->timezoneAppliedPdos = new WeakMap();
         parent::__construct($pdo, $database, $tablePrefix, $config);
         $this->sequence = new Sequence($this);
         $this->trigger = new Trigger($this);
+    }
+
+    /**
+     * 获取写连接 PDO，并在新连接首次使用时强制会话时区为东八区。
+     *
+     * @return PDO|null
+     */
+    public function getPdo()
+    {
+        $pdo = parent::getPdo();
+
+        return $pdo instanceof PDO ? $this->applySessionTimezone($pdo) : $pdo;
+    }
+
+    /**
+     * 获取读连接 PDO，并在新连接首次使用时强制会话时区为东八区。
+     *
+     * @return PDO|null
+     */
+    public function getReadPdo()
+    {
+        $pdo = parent::getReadPdo();
+
+        return $pdo instanceof PDO ? $this->applySessionTimezone($pdo) : $pdo;
+    }
+
+    /**
+     * 获取直连 PDO，并在新连接首次使用时强制会话时区为东八区。
+     *
+     * @return PDO|null
+     */
+    public function getDirectPdo()
+    {
+        $pdo = parent::getDirectPdo();
+
+        return $pdo instanceof PDO ? $this->applySessionTimezone($pdo) : $pdo;
+    }
+
+    /**
+     * 对新建（含断线重连）的 PDO 连接执行一次达梦会话时区设置。
+     *
+     * @param  PDO  $pdo  已建立的 PDO 连接
+     */
+    protected function applySessionTimezone(PDO $pdo): PDO
+    {
+        if (isset($this->timezoneAppliedPdos[$pdo])) {
+            return $pdo;
+        }
+
+        $pdo->exec("ALTER SESSION SET TIME_ZONE = '".self::SESSION_TIMEZONE."'");
+        $this->timezoneAppliedPdos[$pdo] = true;
+
+        return $pdo;
     }
 
     /**

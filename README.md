@@ -30,6 +30,8 @@
 | `src/Query/DmBuilder.php` | 新增 `insertOrIgnore(array $values): int`：逐行执行插入，仅忽略达梦唯一约束冲突（错误码 `-6602` 或消息含“唯一性约束”），用于数据库缓存 `DatabaseStore::add`、`RateLimiter::hit` 等场景，修复 `This database engine does not support inserting while ignoring errors`。 |
 | `src/Query/Grammars/DmGrammar.php` | 新增 `compileUpsert()`：使用达梦 `MERGE INTO ... USING (SELECT ... FROM DUAL UNION ALL ...) ... WHEN MATCHED / WHEN NOT MATCHED` 实现 `upsert()`；过滤 `$uniqueBy` 中的唯一键列（达梦不允许更新 `ON` 匹配列），兼容更新列为空及关联数组形式的更新值。修复数据库缓存 `putMany` 触发 `This database engine does not support upserts`。 |
 | `config/dm.php` | 增加 `prefix_schema => env('DB_SCHEMA', '')` 默认配置项，与连接代码已有的 `prefix_schema` 支持保持一致。 |
+| `src/Dm8ServiceProvider.php` | `boot()` 强制应用运行时区为东八区：`config('app.timezone')` 与 PHP 默认时区统一设为 `Asia/Shanghai`，业务项目无需再配置时区。 |
+| `src/Dm8Connection.php` | 覆盖 `getPdo()` / `getReadPdo()` / `getDirectPdo()`：每个新建或断线重连的 PDO 连接首次使用时执行 `ALTER SESSION SET TIME_ZONE = '+08:00'`，强制达梦会话时区为东八区，保证 `CURRENT_TIMESTAMP`、`SYSDATE` 等数据库时间与应用一致。 |
 | `composer.json` | 包名改为 `wangl/laravel-dm8`，补充当前仓库 homepage/support、作者信息，分支别名调整为 `dev-laravel-13: 2.x-dev`。 |
 
 其余已验证能力为 `lmo/laravel-dm8:2.0.0` 原生具备，未改动其实现：
@@ -50,14 +52,15 @@
   - `Schema::hasTable`、`hasColumn`、`getColumnListing`、`getTables` 正常；Schema pretend 建表、序列、触发器、重命名列 SQL 正常
   - Eloquent 事务内新增/更新/查询正常并回滚无残留
   - 真实接口：`POST /api/v1/frontend/auth/login` 与需登录的 `GET /api/v1/frontend/work/disputes/overdue` 均返回 200（测试数据已清理）
+  - 应用运行时区自动为 `Asia/Shanghai`；强制将达梦会话时区设为 `+00:00` 后重置连接，会话时区自动恢复为 `+08:00`
 
 ## 安装
 
 ```shell
-composer require wangl/laravel-dm8:^2.0
+composer require wangl/laravel-dm8:^2.0.1
 ```
 
-若 Packagist 尚未同步 `v2.0.0`，先添加仓库源：
+若 Packagist 尚未同步 `v2.0.1`，先添加仓库源：
 
 ```json
 {
@@ -110,6 +113,14 @@ DB_SCHEMA=USER
 - `DB_CHARSET` 推荐保持 `UTF8`，驱动会自动把它写入 PDO 字符集属性，无需手动在 `options` 中传 `charset`。
 - `prefix_schema` 对应 `DB_SCHEMA`，用于给未显式指定 schema 的表名补前缀；达梦按当前模式解析表名时需要配置。
 - 保留 `tns`、旧 `hostname` 及 `dynamic(&$config)` 配置；动态配置回调在真正连接时执行。
+
+## 时区约定（包内强制）
+
+自 `v2.0.1` 起，时区行为由本包统一强制，业务项目无需再配置 `APP_TIMEZONE`、`config/app.php` 或 `config/database.php`：
+
+- **应用运行时区**：`Dm8ServiceProvider::boot()` 将 `config('app.timezone')` 与 PHP 默认时区强制设为 `Asia/Shanghai`（`Dm8Connection::APP_TIMEZONE`）。即使项目 `.env` 误配 `APP_TIMEZONE=UTC` 或残留旧 `config:cache`，运行时仍为东八区。
+- **达梦会话时区**：`Dm8Connection` 在写连接、读连接或直连 PDO 首次建立时执行 `ALTER SESSION SET TIME_ZONE = '+08:00'`（`Dm8Connection::SESSION_TIMEZONE`）；断线重连产生的新 PDO 会自动重新设置，保证 `CURRENT_TIMESTAMP`、`SYSDATE` 等数据库时间与应用一致。
+- 如需整体调整时区，只需修改包内这两个常量并发布新版本；不要在业务项目里分别配置。
 
 ## 迁移需知
 

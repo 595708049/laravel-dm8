@@ -23,6 +23,23 @@ class Dm8ServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../config/dm.php' => config_path('dm.php'),
         ], 'dm');
+
+        $this->enforceApplicationTimezone();
+    }
+
+    /**
+     * 强制应用运行时区为东八区（Asia/Shanghai）。
+     *
+     * 安装本包即生效，业务项目无需配置 app.timezone / APP_TIMEZONE，
+     * 避免线上环境时区为 UTC 导致时间显示与日期校验偏差 8 小时。
+     */
+    protected function enforceApplicationTimezone(): void
+    {
+        if ($this->app->bound('config')) {
+            $this->app->make('config')->set('app.timezone', Dm8Connection::APP_TIMEZONE);
+        }
+
+        date_default_timezone_set(Dm8Connection::APP_TIMEZONE);
     }
 
     /**

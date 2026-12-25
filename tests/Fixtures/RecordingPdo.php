@@ -8,6 +8,7 @@ use PDOStatement;
 final class RecordingPdo extends PDO
 {
     public array $statements = [];
+    public array $executed = [];
     public int $commits = 0;
     private bool $transaction = false;
 
@@ -15,6 +16,11 @@ final class RecordingPdo extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         return $this->statements[] = new RecordingStatement($query);
+    }
+    public function exec(string $statement): int|false
+    {
+        $this->executed[] = $statement;
+        return 0;
     }
     public function beginTransaction(): bool { return $this->transaction = true; }
     public function commit(): bool { ++$this->commits; $this->transaction = false; return true; }
